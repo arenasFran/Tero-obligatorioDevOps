@@ -18,7 +18,7 @@ concurrency:
 jobs:
   code-quality:
     name: Análisis estático de código (Semgrep)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
 
     container:
@@ -33,7 +33,7 @@ jobs:
 
   dependency-scan:
     name: Análisis de vulnerabilidades en dependencias
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -52,7 +52,7 @@ jobs:
 
   secret-scan:
     name: Análisis de secretos
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -76,7 +76,7 @@ jobs:
     if: github.event_name == 'pull_request'
     needs:
       - build-and-test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -90,7 +90,7 @@ jobs:
 
   build-and-test:
     name: Compilación y pruebas de integración de API
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -163,7 +163,7 @@ jobs:
       - dependency-scan
       - secret-scan
       - build-and-test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: read

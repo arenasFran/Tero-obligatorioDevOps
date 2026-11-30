@@ -268,6 +268,9 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
   publicación de imágenes hayan terminado correctamente.
 - Ambos ambientes reciben el mismo SHA de imagen; cada despliegue debe pasar su
   smoke test antes de avanzar.
+- Build y despliegue usan runners `ubuntu-24.04`, acciones fijadas por SHA y
+  Terraform `1.10.5`. Después de aplicar, un segundo plan debe terminar sin
+  cambios; repetir el despliegue con el mismo SHA no debe producir drift.
 - Un tag `v*` puede desplegar ese mismo SHA a Prod después de la aprobación del
   GitHub Environment `Prod` y de verificar que Dev y Test pasaron para ese SHA.
 - Configurar la variable `AWS_ROLE_ARN` en los GitHub Environments `Dev`,
@@ -279,6 +282,8 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
   procedimiento manual de esta guía hasta contar con una cuenta compatible.
   No se deben agregar credenciales AWS de larga duración como secretos de
   GitHub.
+- Para aportar evidencia de repetibilidad, volver a ejecutar el workflow para
+  el mismo SHA después de habilitar OIDC y conservar ambas ejecuciones exitosas.
 
 **Próximos módulos (aparte de infraestructura)**
 
