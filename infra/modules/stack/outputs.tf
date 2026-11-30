@@ -92,3 +92,13 @@ output "cluster_name" {
   description = "Nombre del clúster de ECS."
   value       = module.ecs_cluster.cluster_name
 }
+
+output "serverless_lambda_name" {
+  description = "Lambda que procesa los cambios de estado de las alarmas."
+  value       = module.serverless.lambda_function_name
+}
+
+output "serverless_event_rule_name" {
+  description = "Regla EventBridge del componente serverless."
+  value       = module.serverless.event_rule_name
+}
