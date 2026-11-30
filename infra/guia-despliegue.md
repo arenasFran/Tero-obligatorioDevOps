@@ -77,6 +77,8 @@ completarse correctamente el workflow de build, pruebas y publicación:
 - Test recibe el mismo SHA y también debe pasar el smoke test.
 - Prod se despliega desde un tag `v*`, después de la aprobación del GitHub
   Environment `Prod` y de verificar que ese commit pasó Dev y Test.
+- Antes de desplegar, se exige que los checks de calidad, seguridad, pruebas y
+  publicación de imágenes del workflow de build hayan pasado.
 
 Para habilitar los despliegues de GitHub Actions, configura `AWS_ROLE_ARN` como
 variable en los GitHub Environments `Dev`, `Test` y `Prod`, y permite que cada

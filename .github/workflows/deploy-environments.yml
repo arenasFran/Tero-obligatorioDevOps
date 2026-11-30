@@ -16,8 +16,42 @@ permissions:
   contents: read
 
 jobs:
+  quality-gate:
+    name: Validar checks de calidad y seguridad
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Exigir todos los checks antes de desplegar
+        run: |
+          required_checks_passed=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${UPSTREAM_RUN_ID}/jobs?per_page=100" \
+            --jq '[
+              .jobs[]
+              | select(
+                  .name == "Análisis estático de código (Semgrep)" or
+                  .name == "Análisis de vulnerabilidades en dependencias" or
+                  .name == "Análisis de secretos" or
+                  .name == "Compilación y pruebas de integración de API" or
+                  .name == "Analizar y publicar imágenes en GHCR"
+                )
+              | .conclusion
+            ] as $results
+            | ($results | length == 5) and all($results[]; . == "success")')
+
+          if [[ "$required_checks_passed" != "true" ]]; then
+            echo "Faltan checks requeridos o alguno falló; no se desplegará." >&2
+            exit 1
+          fi
+
   deploy-dev:
     name: Desplegar y verificar Dev
+    needs: quality-gate
     if: >-
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.event == 'push' &&
