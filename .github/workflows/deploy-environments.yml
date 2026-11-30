@@ -1,0 +1,163 @@
+name: Desplegar ambientes
+
+on:
+  workflow_run:
+    workflows:
+      - Compilar y probar microservicios
+    types:
+      - completed
+    branches:
+      - main
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-dev:
+    name: Desplegar y verificar Dev
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: Dev
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - name: Descargar la configuración de despliegue de main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: 1.10.5
+
+      - name: Autenticar en AWS mediante OIDC
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Aplicar Terraform en Dev
+        run: |
+          terraform -chdir=infra/envs/dev init -input=false
+          terraform -chdir=infra/envs/dev plan \
+            -input=false \
+            -var-file=dev.tfvars \
+            -var="image_tag=${DEPLOY_SHA}" \
+            -out=tfplan
+          terraform -chdir=infra/envs/dev apply -input=false -auto-approve tfplan
+
+      - name: Ejecutar smoke test de Dev
+        run: bash infra/scripts/smoke-test.sh dev
+
+  deploy-test:
+    name: Desplegar y verificar Test
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: Test
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - name: Descargar la configuración de despliegue de main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: 1.10.5
+
+      - name: Autenticar en AWS mediante OIDC
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Aplicar Terraform en Test
+        run: |
+          terraform -chdir=infra/envs/test init -input=false
+          terraform -chdir=infra/envs/test plan \
+            -input=false \
+            -var-file=test.tfvars \
+            -var="image_tag=${DEPLOY_SHA}" \
+            -out=tfplan
+          terraform -chdir=infra/envs/test apply -input=false -auto-approve tfplan
+
+      - name: Ejecutar smoke test de Test
+        run: bash infra/scripts/smoke-test.sh test
+
+  deploy-prod:
+    name: Desplegar y verificar Prod
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: Prod
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      DEPLOY_SHA: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - name: Descargar el commit del tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verificar que el tag apunta a main y pasó Dev y Test
+        run: |
+          git fetch origin main --quiet
+          git merge-base --is-ancestor "$DEPLOY_SHA" origin/main || {
+            echo "El tag debe apuntar a un commit integrado en main." >&2
+            exit 1
+          }
+
+          successful_deployments=$(gh api \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-environments.yml/runs?head_sha=${DEPLOY_SHA}&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event == "workflow_run" and .head_branch == "main" and .conclusion == "success")] | length')
+
+          if [[ "$successful_deployments" -eq 0 ]]; then
+            echo "El commit no tiene un despliegue Dev y Test exitoso; no se promocionará a Prod." >&2
+            exit 1
+          fi
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: 1.10.5
+
+      - name: Autenticar en AWS mediante OIDC
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Aplicar Terraform en Prod
+        run: |
+          terraform -chdir=infra/envs/prod init -input=false
+          terraform -chdir=infra/envs/prod plan \
+            -input=false \
+            -var-file=prod.tfvars \
+            -var="image_tag=${DEPLOY_SHA}" \
+            -out=tfplan
+          terraform -chdir=infra/envs/prod apply -input=false -auto-approve tfplan
+
+      - name: Ejecutar smoke test de Prod
+        run: bash infra/scripts/smoke-test.sh prod

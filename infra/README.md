@@ -206,7 +206,7 @@ aws ecs update-service --cluster tero-dev --service carts --force-new-deployment
 |---|---|---|
 | TLS hacia RDS desactivado (`rds.force_ssl=0`) | Las apps legacy usan `sslmode=disable` y no se pueden recompilar sin pasar por el pipeline (main exige aprobación externa) | Agregar `sslmode`/`ssl` configurable en catalog, orders, carts y admin; reconstruir imágenes; volver a `force_ssl=1` |
 | `carts` no reconecta a PostgreSQL | Una conexión `psycopg2` por proceso, sin pool | Usar pool con reintentos o reconectar ante `OperationalError` |
-| Despliegue manual | AWS Academy no permite OIDC hacia GitHub Actions | En una cuenta real, rol asumible por el workflow y `terraform apply` desde el runner |
+| Despliegue automático no habilitado en AWS Academy | El workflow `.github/workflows/deploy-environments.yml` usa OIDC; AWS Academy no permite esta autenticación desde GitHub Actions | Configurar `AWS_ROLE_ARN` en cada GitHub Environment y un rol OIDC con permisos para el estado S3 y los recursos Terraform; hasta entonces, desplegar manualmente siguiendo esta guía |
 | Una tarea por servicio | Costo del laboratorio | `desired_count >= 2` y auto scaling para producción |
 | Sin HTTPS | No hay dominio ni certificado en el laboratorio | ACM + Route 53 y redirección 80 → 443 |
 
@@ -260,14 +260,30 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
 - `test` y `prod`: mismos módulos, distinto CIDR y estado remoto. Se aplican con
   el mismo procedimiento cuando haya presupuesto en el laboratorio.
 
+**Automatización de despliegues**
+
+- `.github/workflows/deploy-environments.yml` despliega a Dev y luego a Test
+  cuando termina con éxito el workflow de build, pruebas y publicación.
+- Ambos ambientes reciben el mismo SHA de imagen; cada despliegue debe pasar su
+  smoke test antes de avanzar.
+- Un tag `v*` puede desplegar ese mismo SHA a Prod después de la aprobación del
+  GitHub Environment `Prod` y de verificar que Dev y Test pasaron.
+- Configurar la variable `AWS_ROLE_ARN` en los GitHub Environments `Dev`,
+  `Test` y `Prod`, con confianza OIDC limitada al repositorio y al ambiente.
+  El rol necesita acceso al bucket S3 del estado y permisos para los recursos
+  administrados por Terraform.
+- AWS Academy no permite OIDC. En esa cuenta el workflow no puede aplicar la
+  infraestructura y el job de despliegue fallará al autenticarse; usar el
+  procedimiento manual de esta guía hasta contar con una cuenta compatible.
+  No se deben agregar credenciales AWS de larga duración como secretos de
+  GitHub.
+
 **Próximos módulos (aparte de infraestructura)**
 
 1. **Serverless**: Lambda con EventBridge o API Gateway, con un propósito de
    seguridad u observabilidad (por ejemplo, rotación de secretos o alertas).
 2. **Observabilidad**: dashboard de CloudWatch con métricas de ECS/ALB, y al
    menos dos alarmas con procedimiento de respuesta.
-3. **Deploy automatizado**: script de despliegue por ambiente mientras no haya
-   OIDC.
 
 Para retomar: `terraform init && terraform plan -var-file=dev.tfvars` en
 `infra/envs/dev`, y correr `./infra/scripts/smoke-test.sh dev` como línea base.

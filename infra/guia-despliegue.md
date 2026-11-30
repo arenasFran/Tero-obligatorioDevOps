@@ -69,14 +69,22 @@ git clone https://github.com/arenasFran/Tero-obligatorioDevOps.git
 cd Tero-obligatorioDevOps
 ```
 
-Mientras la PR #130 no esté fusionada en `main`, la infraestructura vive en la
-rama `feat/terraform-infra`:
+La infraestructura y esta guía ya están integradas en `main`. El despliegue
+automatizado se ejecuta desde `.github/workflows/deploy-environments.yml` al
+completarse correctamente el workflow de build, pruebas y publicación:
 
-```bash
-git checkout feat/terraform-infra
-```
+- Dev se aplica primero y debe pasar el smoke test antes de desplegar Test.
+- Test recibe el mismo SHA y también debe pasar el smoke test.
+- Prod se despliega desde un tag `v*`, después de la aprobación del GitHub
+  Environment `Prod` y de verificar que ese commit pasó Dev y Test.
 
-Cuando se fusione, clonás y trabajás directo sobre `main`.
+Para habilitar los despliegues de GitHub Actions, configura `AWS_ROLE_ARN` como
+variable en los GitHub Environments `Dev`, `Test` y `Prod`, y permite que cada
+rol asuma desde OIDC para el ambiente correspondiente. El rol debe poder usar
+el bucket S3 del estado y administrar los recursos definidos por Terraform.
+AWS Academy no permite OIDC desde GitHub Actions; en esa cuenta, el job de
+despliegue fallará al autenticarse y debes seguir los pasos manuales de esta
+guía. No guardes credenciales AWS de larga duración en GitHub.
 
 ## 5. Crear el bucket del estado (una sola vez)
 
