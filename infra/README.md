@@ -264,10 +264,12 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
 
 - `.github/workflows/deploy-environments.yml` despliega a Dev y luego a Test
   cuando termina con éxito el workflow de build, pruebas y publicación.
+- Antes de Dev, verifica que Semgrep, Trivy, Gitleaks, Newman/build y la
+  publicación de imágenes hayan terminado correctamente.
 - Ambos ambientes reciben el mismo SHA de imagen; cada despliegue debe pasar su
   smoke test antes de avanzar.
 - Un tag `v*` puede desplegar ese mismo SHA a Prod después de la aprobación del
-  GitHub Environment `Prod` y de verificar que Dev y Test pasaron.
+  GitHub Environment `Prod` y de verificar que Dev y Test pasaron para ese SHA.
 - Configurar la variable `AWS_ROLE_ARN` en los GitHub Environments `Dev`,
   `Test` y `Prod`, con confianza OIDC limitada al repositorio y al ambiente.
   El rol necesita acceso al bucket S3 del estado y permisos para los recursos
