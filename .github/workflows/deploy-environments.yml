@@ -31,10 +31,10 @@ jobs:
       DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
       TF_IN_AUTOMATION: "true"
     steps:
-      - name: Descargar el commit publicado
+      - name: Descargar la configuración de despliegue de main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: main
 
       - name: Configurar Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
@@ -72,10 +72,10 @@ jobs:
       DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
       TF_IN_AUTOMATION: "true"
     steps:
-      - name: Descargar el mismo commit probado en Dev
+      - name: Descargar la configuración de despliegue de main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: main
 
       - name: Configurar Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
