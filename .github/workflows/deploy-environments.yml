@@ -19,7 +19,7 @@ jobs:
   quality-gate:
     name: Validar checks de calidad y seguridad
     if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       actions: read
       contents: read
@@ -56,7 +56,7 @@ jobs:
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: Dev
     permissions:
       contents: read
@@ -91,13 +91,37 @@ jobs:
             -out=tfplan
           terraform -chdir=infra/envs/dev apply -input=false -auto-approve tfplan
 
+      - name: Verificar que repetir el plan no propone cambios
+        run: |
+          set +e
+          terraform -chdir=infra/envs/dev plan \
+            -detailed-exitcode \
+            -input=false \
+            -var-file=dev.tfvars \
+            -var="image_tag=${DEPLOY_SHA}" \
+            -no-color
+          plan_status=$?
+          set -e
+
+          case "$plan_status" in
+            0) echo "Plan repetido sin cambios." ;;
+            2)
+              echo "El plan repetido propone cambios; la infraestructura no es idempotente." >&2
+              exit 1
+              ;;
+            *)
+              echo "Falló el plan repetido (código ${plan_status})." >&2
+              exit "$plan_status"
+              ;;
+          esac
+
       - name: Ejecutar smoke test de Dev
         run: bash infra/scripts/smoke-test.sh dev
 
   deploy-test:
     name: Desplegar y verificar Test
     needs: deploy-dev
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: Test
     permissions:
       contents: read
@@ -132,13 +156,37 @@ jobs:
             -out=tfplan
           terraform -chdir=infra/envs/test apply -input=false -auto-approve tfplan
 
+      - name: Verificar que repetir el plan no propone cambios
+        run: |
+          set +e
+          terraform -chdir=infra/envs/test plan \
+            -detailed-exitcode \
+            -input=false \
+            -var-file=test.tfvars \
+            -var="image_tag=${DEPLOY_SHA}" \
+            -no-color
+          plan_status=$?
+          set -e
+
+          case "$plan_status" in
+            0) echo "Plan repetido sin cambios." ;;
+            2)
+              echo "El plan repetido propone cambios; la infraestructura no es idempotente." >&2
+              exit 1
+              ;;
+            *)
+              echo "Falló el plan repetido (código ${plan_status})." >&2
+              exit "$plan_status"
+              ;;
+          esac
+
       - name: Ejecutar smoke test de Test
         run: bash infra/scripts/smoke-test.sh test
 
   deploy-prod:
     name: Desplegar y verificar Prod
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: Prod
     permissions:
       actions: read
@@ -192,6 +240,30 @@ jobs:
             -var="image_tag=${DEPLOY_SHA}" \
             -out=tfplan
           terraform -chdir=infra/envs/prod apply -input=false -auto-approve tfplan
+
+      - name: Verificar que repetir el plan no propone cambios
+        run: |
+          set +e
+          terraform -chdir=infra/envs/prod plan \
+            -detailed-exitcode \
+            -input=false \
+            -var-file=prod.tfvars \
+            -var="image_tag=${DEPLOY_SHA}" \
+            -no-color
+          plan_status=$?
+          set -e
+
+          case "$plan_status" in
+            0) echo "Plan repetido sin cambios." ;;
+            2)
+              echo "El plan repetido propone cambios; la infraestructura no es idempotente." >&2
+              exit 1
+              ;;
+            *)
+              echo "Falló el plan repetido (código ${plan_status})." >&2
+              exit "$plan_status"
+              ;;
+          esac
 
       - name: Ejecutar smoke test de Prod
         run: bash infra/scripts/smoke-test.sh prod
