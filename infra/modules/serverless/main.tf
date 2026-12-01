@@ -29,6 +29,8 @@ data "archive_file" "lambda" {
   output_path = "${path.module}/.terraform/${local.name_prefix}-alarm-handler.zip"
 }
 
+# AWS Academy no permite crear claves KMS propias; AWS cifra los logs con su clave administrada.
+# nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
 resource "aws_cloudwatch_log_group" "lambda" {
   name              = "/aws/lambda/${local.name_prefix}-alarm-handler"
   retention_in_days = var.log_retention_days
@@ -49,6 +51,13 @@ resource "aws_lambda_function" "alarm_handler" {
   timeout          = 10
   memory_size      = 128
 
+  tracing_config {
+    mode = "Active"
+  }
+
+  # Solo contiene el nombre del ambiente, no credenciales ni valores sensibles.
+  # AWS Academy no permite crear claves KMS propias; AWS cifra el entorno con su clave administrada.
+  # nosemgrep: terraform.aws.security.aws-lambda-environment-unencrypted.aws-lambda-environment-unencrypted
   environment {
     variables = {
       ENVIRONMENT = var.environment
