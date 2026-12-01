@@ -20,6 +20,10 @@ terraform {
       source  = "hashicorp/null"
       version = "~> 3.2"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
   }
 }
 
@@ -154,6 +158,21 @@ module "internal_alb" {
       health_check_path = "/health"
     }
   }
+}
+
+# ── Serverless y alertas ───────────────────────────────────────────────────
+
+module "serverless" {
+  source = "../serverless"
+
+  project                  = var.project
+  environment              = var.environment
+  lambda_role_arn          = local.lab_role_arn
+  load_balancer_arn_suffix = module.alb.alb_arn_suffix
+  ecs_cluster_name         = module.ecs_cluster.cluster_name
+  ecs_service_name         = "ui"
+  log_retention_days       = var.log_retention_days
+  tags                     = var.tags
 }
 
 # ── Secretos de la aplicación ──────────────────────────────────────────────

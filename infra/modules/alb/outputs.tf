@@ -8,6 +8,11 @@ output "alb_dns_name" {
   value       = aws_lb.this.dns_name
 }
 
+output "alb_arn_suffix" {
+  description = "Sufijo del ARN usado por métricas de Application Load Balancer."
+  value       = aws_lb.this.arn_suffix
+}
+
 output "alb_zone_id" {
   description = "Zona alojada del ALB, para crear un alias de Route 53."
   value       = aws_lb.this.zone_id
