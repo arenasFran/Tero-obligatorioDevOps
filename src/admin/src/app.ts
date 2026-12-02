@@ -6,6 +6,34 @@ import crypto from 'crypto';
 import path from 'path';
 
 const app = express();
+
+function logStructured(
+  level: 'error' | 'info',
+  message: string,
+  fields: Record<string, unknown> = {},
+): void {
+  process.stdout.write(`${JSON.stringify({
+    timestamp: new Date().toISOString(),
+    level,
+    service: 'admin',
+    message,
+    ...fields,
+  })}\n`);
+}
+
+app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
+  res.on('finish', () => {
+    logStructured(res.statusCode >= 500 ? 'error' : 'info', 'http_request', {
+      method: req.method,
+      path: req.baseUrl + (req.route?.path ?? req.path),
+      status_code: res.statusCode,
+      duration_ms: Math.round(Number(process.hrtime.bigint() - startedAt) / 1e4) / 100,
+    });
+  });
+  next();
+});
+
 app.use(express.json());
 app.use(cookieParser());
 
@@ -165,4 +193,4 @@ app.get('*', (_req: Request, res: Response): void => {
 });
 
 const port = parseInt(process.env.PORT || '8080');
-app.listen(port, () => console.log(`Admin listening on :${port}`));
+app.listen(port, () => logStructured('info', 'server_started', { port }));

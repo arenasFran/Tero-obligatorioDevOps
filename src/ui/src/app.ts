@@ -4,6 +4,36 @@ import { createProxyMiddleware } from 'http-proxy-middleware';
 
 const app = express();
 
+function logStructured(
+  level: 'error' | 'info',
+  message: string,
+  fields: Record<string, unknown> = {},
+): void {
+  process.stdout.write(`${JSON.stringify({
+    timestamp: new Date().toISOString(),
+    level,
+    service: 'ui',
+    message,
+    ...fields,
+  })}\n`);
+}
+
+app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
+  const path = req.path.startsWith('/api/')
+    ? req.path.split('/').slice(0, 3).join('/')
+    : req.path;
+  res.on('finish', () => {
+    logStructured(res.statusCode >= 500 ? 'error' : 'info', 'http_request', {
+      method: req.method,
+      path,
+      status_code: res.statusCode,
+      duration_ms: Math.round(Number(process.hrtime.bigint() - startedAt) / 1e4) / 100,
+    });
+  });
+  next();
+});
+
 const CATALOG_URL  = process.env.RETAIL_UI_ENDPOINTS_CATALOG  || 'http://catalog:8080';
 const CARTS_URL    = process.env.RETAIL_UI_ENDPOINTS_CARTS    || 'http://carts:8080';
 const CHECKOUT_URL = process.env.RETAIL_UI_ENDPOINTS_CHECKOUT || 'http://checkout:8080';
@@ -23,4 +53,4 @@ app.use(express.static(path.join(__dirname, '../public')));
 app.get('/health', (_req, res) => res.send('OK'));
 
 const port = parseInt(process.env.PORT || '8080', 10);
-app.listen(port, () => console.log(`UI listening on :${port}`));
+app.listen(port, () => logStructured('info', 'server_started', { port }));
