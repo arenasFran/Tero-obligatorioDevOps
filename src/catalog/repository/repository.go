@@ -3,6 +3,8 @@ package repository
 import (
 	"context"
 	"fmt"
+	"log"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -11,6 +13,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 	"gorm.io/plugin/opentelemetry/tracing"
 )
 
@@ -39,11 +42,11 @@ func createPostgreSQLDatabase(config config.DatabaseConfiguration) (*gorm.DB, er
 	var err error
 
 	for i := 0; i < 6; i++ {
-		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
+		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: structuredGormLogger()})
 		if err == nil {
 			return db, nil
 		}
-		fmt.Printf("Waiting for PostgreSQL to be ready... (%v)\n", err)
+		log.Printf("Waiting for PostgreSQL to be ready... (%v)", err)
 		time.Sleep(5 * time.Second)
 	}
 
@@ -56,11 +59,11 @@ func NewRepository(config config.DatabaseConfiguration) (CatalogRepository, erro
 
 	switch config.Type {
 	case "postgres":
-		fmt.Printf("Using postgres database %s\n", config.Endpoint)
+		log.Printf("Using postgres database %s", config.Endpoint)
 		db, err = createPostgreSQLDatabase(config)
 	default:
-		fmt.Println("Using in-memory database")
-		db, err = gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
+		log.Println("Using in-memory database")
+		db, err = gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{Logger: structuredGormLogger()})
 	}
 
 	if err != nil {
@@ -71,22 +74,22 @@ func NewRepository(config config.DatabaseConfiguration) (CatalogRepository, erro
 		panic(err)
 	}
 
-	fmt.Println("Running database migration...")
+	log.Println("Running database migration...")
 
 	// Migrate the schema
 	db.AutoMigrate(&model.Product{})
 
-	fmt.Println("Database migration complete")
+	log.Println("Database migration complete")
 
 	products, err := LoadProductData()
 	if err != nil {
-		fmt.Printf("Error: %v\n", err)
+		slog.Error("load_product_data_failed", "error", err)
 		return nil, err
 	}
 
 	tags, err := LoadProductTagData()
 	if err != nil {
-		fmt.Printf("Error: %v\n", err)
+		slog.Error("load_product_tag_data_failed", "error", err)
 		return nil, err
 	}
 
@@ -127,6 +130,17 @@ func NewRepository(config config.DatabaseConfiguration) (CatalogRepository, erro
 	return &Database{
 		DB: db,
 	}, nil
+}
+
+func structuredGormLogger() gormlogger.Interface {
+	writer := slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn)
+	return gormlogger.New(writer, gormlogger.Config{
+		SlowThreshold:             time.Second,
+		LogLevel:                  gormlogger.Warn,
+		IgnoreRecordNotFoundError: true,
+		ParameterizedQueries:      true,
+		Colorful:                  false,
+	})
 }
 
 func (db *Database) GetProducts(tags []string, order string, pageNum, pageSize int, ctx context.Context) ([]model.Product, error) {

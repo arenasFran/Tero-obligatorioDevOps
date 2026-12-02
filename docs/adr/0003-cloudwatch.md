@@ -36,7 +36,7 @@ El contexto técnico del proyecto:
 |---|---|
 | Métricas de infraestructura | **Container Insights** para CPU, memoria y red de las tareas ECS |
 | Métricas de aplicación | Métricas del **Application Load Balancer**: latencia, throughput y tasa de 5xx |
-| Logs centralizados | Driver `awslogs`, un log group por servicio, salida en JSON |
+| Logs centralizados | Driver `awslogs`, un log group por servicio, salida JSON estructurada |
 | Dashboard | `aws_cloudwatch_dashboard` definido en Terraform |
 | Alertas | Dos alarmas de CloudWatch que publican en SNS; una Lambda procesa el cambio de estado |
 
@@ -44,6 +44,11 @@ La recolección de métricas de aplicación desde los endpoints `/metrics` se de
 fuera del alcance inicial. CloudWatch no los scrapea de forma nativa y hacerlo
 requiere un sidecar ADOT o Prometheus gestionado, que agrega componentes sin
 sumar un requisito de la letra.
+
+Todos los servicios escriben una línea JSON por evento a stdout con los
+campos `timestamp`, `level`, `service` y `message`. Los eventos HTTP agregan
+método, ruta, código de estado y duración; no se registran cuerpos, cookies ni
+credenciales. El driver `awslogs` envía esas líneas a CloudWatch Logs.
 
 ## Alternativas consideradas
 

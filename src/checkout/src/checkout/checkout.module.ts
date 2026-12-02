@@ -1,9 +1,10 @@
 
 
-import { Logger, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
+import { logStructured } from '../structured-logger';
 import { MockOrdersService, HttpOrdersService } from './orders';
 import {
   InMemoryCheckoutRepository,
@@ -44,17 +45,16 @@ const repositoryProvider = {
     }
 
     let repository: ICheckoutRepository;
-    const logger = new Logger();
 
     if (persistenceProvider === 'redis') {
       let tls = '';
       if (redisReaderUrl.startsWith('rediss://')) {
         tls = ' with TLS';
       }
-      logger.log('Using redis persistence' + tls);
+      logStructured('info', 'using_redis_persistence', { tls: tls !== '' });
       repository = new RedisCheckoutRepository(redisUrl, redisReaderUrl);
     } else {
-      logger.log('Using in-memory persistence');
+      logStructured('info', 'using_in_memory_persistence');
       repository = new InMemoryCheckoutRepository();
     }
 
