@@ -1,9 +1,12 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { StructuredLogger } from './structured-logger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const logger = new StructuredLogger();
+  const app = await NestFactory.create(AppModule, { logger });
+  app.useLogger(logger);
   app.useGlobalPipes(new ValidationPipe());
   app.enableShutdownHooks();
 

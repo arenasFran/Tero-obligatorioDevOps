@@ -3,6 +3,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ICheckoutRepository } from './ICheckoutRepository';
 import { Redis } from 'ioredis';
+import { logStructured } from '../../structured-logger';
 
 @Injectable()
 export class RedisCheckoutRepository
@@ -47,7 +48,9 @@ export class RedisCheckoutRepository
         this._readClient = null;
       }
     } catch (error) {
-      console.error('Error closing Redis connections:', error);
+      logStructured('error', 'redis_connection_close_failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
       throw error;
     }
   }
@@ -76,7 +79,9 @@ export class RedisCheckoutRepository
       await client.ping();
       return true;
     } catch (error) {
-      console.error('Redis health check failed:', error);
+      logStructured('error', 'redis_health_check_failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
       return false;
     }
   }

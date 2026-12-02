@@ -58,26 +58,28 @@ type CreateOrderRequest struct {
 var db *gorm.DB
 
 func main() {
+	configureStructuredLogging("orders")
 	dsn := buildDSN()
 
 	var err error
 	for i := 0; i < 6; i++ {
-		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
+		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: structuredGormLogger()})
 		if err == nil {
 			break
 		}
-		fmt.Printf("Waiting for PostgreSQL... (%v)\n", err)
+		log.Printf("Waiting for PostgreSQL... (%v)", err)
 		time.Sleep(5 * time.Second)
 	}
 	if err != nil {
-		log.Fatal("Failed to connect to database:", err)
+		logFatal("connect_to_database_failed", err)
 	}
 
 	if err := db.AutoMigrate(&Order{}, &OrderItem{}); err != nil {
-		log.Fatal("Failed to migrate schema:", err)
+		logFatal("migrate_database_schema_failed", err)
 	}
 
-	r := gin.Default()
+	r := gin.New()
+	r.Use(requestLoggingMiddleware(), gin.Recovery())
 
 	p := ginprometheus.NewPrometheus("gin")
 	p.Use(r)
@@ -90,8 +92,9 @@ func main() {
 	r.POST("/orders", createOrder)
 
 	port := getEnv("PORT", "8080")
+	log.Printf("Starting HTTP server on port %s", port)
 	if err := r.Run(":" + port); err != nil {
-		log.Fatal(err)
+		logFatal("http_server_failed", err)
 	}
 }
 
