@@ -119,14 +119,15 @@ jobs:
         run: docker compose build catalog carts orders checkout ui admin
 
       - name: Iniciar los servicios de la aplicación
-        run: docker compose up --detach --no-build db redis catalog carts orders checkout ui
+        run: docker compose up --detach --no-build db redis catalog carts orders checkout ui admin
 
-      - name: Esperar a que respondan las API de catálogo y carrito
+      - name: Esperar a que respondan catálogo, carrito y admin
         shell: bash
         run: |
           for attempt in {1..60}; do
             if curl --fail --silent http://localhost:8080/api/catalog/products >/dev/null && \
-               curl --fail --silent http://localhost:8080/api/carts/ci-readiness >/dev/null; then
+               curl --fail --silent http://localhost:8080/api/carts/ci-readiness >/dev/null && \
+               curl --fail --silent http://localhost:8081/health >/dev/null; then
               exit 0
             fi
             sleep 2
@@ -146,6 +147,9 @@ jobs:
           tests/postman/tero-api.postman_collection.json
           --env-var "baseUrl=http://localhost:8080"
           --env-var "customerId=ci-${GITHUB_RUN_ID}"
+
+      - name: Validar logs JSON de todos los servicios
+        run: bash .github/scripts/validate-structured-logs.sh
 
       - name: Mostrar los registros de los servicios si falla
         if: failure()
