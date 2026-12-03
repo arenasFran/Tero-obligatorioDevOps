@@ -35,9 +35,9 @@ El contexto técnico del proyecto:
 | Necesidad | Implementación |
 |---|---|
 | Métricas de infraestructura | **Container Insights** para CPU, memoria y red de las tareas ECS |
-| Métricas de aplicación | Métricas del **Application Load Balancer**: latencia, throughput y tasa de 5xx |
+| Métricas de aplicación | Métricas del **Application Load Balancer**: latencia, throughput y tasa de respuestas 5xx de los targets |
 | Logs centralizados | Driver `awslogs`, un log group por servicio, salida JSON estructurada |
-| Dashboard | `aws_cloudwatch_dashboard` definido en Terraform |
+| Dashboard | Un `aws_cloudwatch_dashboard` por ambiente, con latencia y tasa de respuestas 5xx de los targets, solicitudes, CPU y memoria utilizadas por servicio ECS |
 | Alertas | Dos alarmas de CloudWatch que publican en SNS; una Lambda procesa el cambio de estado |
 
 La recolección de métricas de aplicación desde los endpoints `/metrics` se deja
@@ -99,6 +99,7 @@ aws cloudwatch describe-alarms --alarm-name-prefix tero-dev \
 
 # El dashboard existe
 aws cloudwatch list-dashboards --dashboard-name-prefix tero-dev
+aws cloudwatch get-dashboard --dashboard-name tero-dev-operations
 ```
 
 ## Referencias

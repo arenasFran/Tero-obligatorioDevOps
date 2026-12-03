@@ -5,6 +5,8 @@ Este directorio contiene toda la infraestructura de Tero como código
 
 > Estado: **dev desplegado y verificado**. `test` y `prod` están definidos y
 > validados, pero no aplicados (ver [Estado y cómo retomar](#estado-y-cómo-retomar)).
+> El dashboard de CloudWatch ya está definido en Terraform para cada ambiente;
+> todavía hay que aplicarlo y comprobarlo en AWS.
 
 > **¿Arrancás de cero?** Seguí la [guía de despliegue](guia-despliegue.md), que
 > cubre conectar AWS, crear el bucket y desplegar los tres ambientes paso a paso.
@@ -145,6 +147,7 @@ El bucket del estado y el secreto se conservan porque no los administra este
 | `database_endpoint` | Host de RDS |
 | `database_secret_arn` | ARN del secreto con las credenciales |
 | `cluster_name` | Nombre del clúster de ECS |
+| `cloudwatch_dashboard_name` | Nombre del dashboard operativo de CloudWatch |
 
 ## Inicialización de la base
 
@@ -173,6 +176,31 @@ Recorre, solo con las URLs públicas:
 8. lectura de la orden desde la tienda y desde el panel.
 
 El producto se llama `Producto de prueba` y se reemplaza en cada corrida.
+
+## Dashboard de CloudWatch
+
+Terraform crea un dashboard por ambiente (`tero-dev-operations`,
+`tero-test-operations` y `tero-prod-operations`). Incluye:
+
+- latencia promedio del ALB público;
+- porcentaje de respuestas 5xx generadas por los targets, sobre las solicitudes;
+- cantidad de solicitudes del ALB;
+- CPU y memoria utilizadas por cada uno de los seis servicios ECS.
+
+Las series se consultan en periodos de cinco minutos y la vista inicial abarca
+las últimas seis horas. Para consultar el nombre y comprobar que el dashboard
+se aplicó:
+
+```bash
+terraform -chdir=infra/envs/dev output -raw cloudwatch_dashboard_name
+aws cloudwatch get-dashboard \
+  --dashboard-name "$(terraform -chdir=infra/envs/dev output -raw cloudwatch_dashboard_name)" \
+  --query DashboardBody --output text
+```
+
+Repetí el comando cambiando `dev` por `test` o `prod` para los otros ambientes.
+Después de aplicar, guardá una captura del dashboard como evidencia de
+observabilidad.
 
 ## Operación
 
@@ -239,8 +267,8 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
 | **7.2** Outputs documentados | `outputs.tf` con `description` en cada módulo y ambiente |
 | **7.2** Secretos seguros | Secrets Manager + `random_password`; el estado remoto se cifra en S3 (SSE-S3); ningún secreto en el repositorio |
 | **7.2** Estado remoto | S3 con versionado, cifrado y `use_lockfile` |
-| **8** Observabilidad (base) | Logs centralizados en CloudWatch y Container Insights activado; dashboard y alertas se completan en su módulo |
-| **7.3** Serverless | Pendiente, módulo aparte (ver más abajo) |
+| **8** Observabilidad | Logs centralizados en CloudWatch, Container Insights y un dashboard Terraform con métricas de ALB/ECS; falta aplicarlo y guardar evidencia |
+| **7.3** Serverless | Lambda y EventBridge definidos en `modules/serverless`; falta aplicarlos y verificarlos en AWS |
 
 > Nota: `rds.force_ssl=0` y el ALB en HTTP son concesiones del laboratorio
 > (sin CMK, sin dominio y sin poder recompilar las apps sin pasar por `main`).
@@ -285,12 +313,13 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
 - Para aportar evidencia de repetibilidad, volver a ejecutar el workflow para
   el mismo SHA después de habilitar OIDC y conservar ambas ejecuciones exitosas.
 
-**Próximos módulos (aparte de infraestructura)**
+**Pendiente de aplicar/verificar**
 
-1. **Serverless**: Lambda con EventBridge o API Gateway, con un propósito de
-   seguridad u observabilidad (por ejemplo, rotación de secretos o alertas).
-2. **Observabilidad**: dashboard de CloudWatch con métricas de ECS/ALB, y al
-   menos dos alarmas con procedimiento de respuesta.
+- El dashboard de CloudWatch está definido por ambiente; aplicarlo y conservar
+  una captura de sus métricas de ALB y de los seis servicios ECS.
+- Lambda, EventBridge y las dos alarmas están definidos en Terraform; aplicar
+  y verificar esos recursos. Documentar además un procedimiento de respuesta
+  para cada alerta.
 
 Para retomar: `terraform init && terraform plan -var-file=dev.tfvars` en
 `infra/envs/dev`, y correr `./infra/scripts/smoke-test.sh dev` como línea base.
