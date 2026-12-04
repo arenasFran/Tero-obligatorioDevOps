@@ -102,3 +102,8 @@ output "serverless_event_rule_name" {
   description = "Regla EventBridge del componente serverless."
   value       = module.serverless.event_rule_name
 }
+
+output "cloudwatch_dashboard_name" {
+  description = "Nombre del dashboard operativo de CloudWatch del ambiente."
+  value       = aws_cloudwatch_dashboard.operations.dashboard_name
+}

@@ -57,3 +57,8 @@ output "cluster_name" {
   description = "Nombre del clúster de ECS."
   value       = module.stack.cluster_name
 }
+
+output "cloudwatch_dashboard_name" {
+  description = "Nombre del dashboard operativo de CloudWatch del ambiente."
+  value       = module.stack.cloudwatch_dashboard_name
+}

@@ -33,6 +33,14 @@ data "aws_region" "current" {}
 
 locals {
   name_prefix = "${var.project}-${var.environment}"
+  dashboard_services = [
+    "catalog",
+    "carts",
+    "orders",
+    "checkout",
+    "ui",
+    "admin",
+  ]
 
   # AWS Academy no permite crear roles IAM. Todas las tareas usan el rol que el
   # laboratorio ya entrega a la cuenta.
@@ -173,6 +181,172 @@ module "serverless" {
   ecs_service_name         = "ui"
   log_retention_days       = var.log_retention_days
   tags                     = var.tags
+}
+
+resource "aws_cloudwatch_dashboard" "operations" {
+  dashboard_name = "${local.name_prefix}-operations"
+  dashboard_body = jsonencode({
+    start = "-PT6H"
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 8
+        height = 6
+        properties = {
+          title  = "Latencia del ALB público"
+          view   = "timeSeries"
+          region = data.aws_region.current.region
+          period = 300
+          stat   = "Average"
+          metrics = [
+            [
+              "AWS/ApplicationELB",
+              "TargetResponseTime",
+              "LoadBalancer",
+              module.alb.alb_arn_suffix,
+              {
+                stat  = "Average"
+                label = "Latencia de respuesta"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 8
+        y      = 0
+        width  = 8
+        height = 6
+        properties = {
+          title  = "Tasa de respuestas 5xx de targets"
+          view   = "timeSeries"
+          region = data.aws_region.current.region
+          period = 300
+          yAxis = {
+            left = {
+              label = "Porcentaje"
+            }
+          }
+          metrics = [
+            [
+              {
+                expression = "IF(m2 > 0, 100 * m1 / m2, 0)"
+                id         = "e1"
+                label      = "Respuestas 5xx (%)"
+              }
+            ],
+            [
+              "AWS/ApplicationELB",
+              "HTTPCode_Target_5XX_Count",
+              "LoadBalancer",
+              module.alb.alb_arn_suffix,
+              {
+                id      = "m1"
+                visible = false
+                stat    = "Sum"
+              }
+            ],
+            [
+              "AWS/ApplicationELB",
+              "RequestCount",
+              "LoadBalancer",
+              module.alb.alb_arn_suffix,
+              {
+                id      = "m2"
+                visible = false
+                stat    = "Sum"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 16
+        y      = 0
+        width  = 8
+        height = 6
+        properties = {
+          title  = "Solicitudes del ALB público"
+          view   = "timeSeries"
+          region = data.aws_region.current.region
+          period = 300
+          stat   = "Sum"
+          metrics = [
+            [
+              "AWS/ApplicationELB",
+              "RequestCount",
+              "LoadBalancer",
+              module.alb.alb_arn_suffix,
+              {
+                stat  = "Sum"
+                label = "Solicitudes"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 0
+        y      = 6
+        width  = 12
+        height = 6
+        properties = {
+          title   = "CPU utilizada por servicio ECS"
+          view    = "timeSeries"
+          region  = data.aws_region.current.region
+          period  = 300
+          stacked = false
+          metrics = [
+            for service in local.dashboard_services : [
+              "ECS/ContainerInsights",
+              "CpuUtilized",
+              "ClusterName",
+              module.ecs_cluster.cluster_name,
+              "ServiceName",
+              service,
+              {
+                stat  = "Average"
+                label = service
+              }
+            ]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        y      = 6
+        width  = 12
+        height = 6
+        properties = {
+          title   = "Memoria utilizada por servicio ECS"
+          view    = "timeSeries"
+          region  = data.aws_region.current.region
+          period  = 300
+          stacked = false
+          metrics = [
+            for service in local.dashboard_services : [
+              "ECS/ContainerInsights",
+              "MemoryUtilized",
+              "ClusterName",
+              module.ecs_cluster.cluster_name,
+              "ServiceName",
+              service,
+              {
+                stat  = "Average"
+                label = service
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  })
 }
 
 # ── Secretos de la aplicación ──────────────────────────────────────────────
