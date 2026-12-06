@@ -5,8 +5,8 @@ Este directorio contiene toda la infraestructura de Tero como código
 
 > Estado: **dev desplegado y verificado**. `test` y `prod` están definidos y
 > validados, pero no aplicados (ver [Estado y cómo retomar](#estado-y-cómo-retomar)).
-> El dashboard de CloudWatch ya está definido en Terraform para cada ambiente;
-> todavía hay que aplicarlo y comprobarlo en AWS.
+> El dashboard de CloudWatch está definido en Terraform y fue aplicado y
+> verificado en `dev`; la evidencia está en `docs/evidencias/2026-12-06-observabilidad/`.
 
 > **¿Arrancás de cero?** Seguí la [guía de despliegue](guia-despliegue.md), que
 > cubre conectar AWS, crear el bucket y desplegar los tres ambientes paso a paso.
@@ -267,8 +267,8 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
 | **7.2** Outputs documentados | `outputs.tf` con `description` en cada módulo y ambiente |
 | **7.2** Secretos seguros | Secrets Manager + `random_password`; el estado remoto se cifra en S3 (SSE-S3); ningún secreto en el repositorio |
 | **7.2** Estado remoto | S3 con versionado, cifrado y `use_lockfile` |
-| **8** Observabilidad | Logs centralizados en CloudWatch, Container Insights y un dashboard Terraform con métricas de ALB/ECS; falta aplicarlo y guardar evidencia |
-| **7.3** Serverless | Lambda y EventBridge definidos en `modules/serverless`; falta aplicarlos y verificarlos en AWS |
+| **8** Observabilidad | Logs centralizados en CloudWatch, Container Insights, dashboard Terraform con métricas de ALB/ECS y dos alarmas verificadas |
+| **7.3** Serverless | Lambda y EventBridge aplicados y verificados en `dev`; evidencia en `docs/evidencias/2026-12-06-observabilidad/` |
 
 > Nota: `rds.force_ssl=0` y el ALB en HTTP son concesiones del laboratorio
 > (sin CMK, sin dominio y sin poder recompilar las apps sin pasar por `main`).

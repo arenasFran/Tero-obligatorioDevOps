@@ -1,0 +1,11 @@
+2026-12-06T16:17:53 INIT_START Runtime Version: python:3.12.mainlinev2.v86	Runtime Version ARN: arn:aws:lambda:us-east-1::runtime:9d15a516fef11563a8c452bd8d3fe5a5a120b73013e74783e925235557467534
+2026-12-06T16:17:54 START RequestId: 91da6da4-0743-4cea-8d3a-6b5188363d12 Version: $LATEST
+2026-12-06T16:17:54 {"event":"cloudwatch_alarm_state_change","environment":"dev","alarm_name":"tero-dev-alb-5xx","state":"ALARM","reason":"Prueba documentada de evidencia 2026-12-06","previous_state":"OK","timestamp":"2026-12-06T16:17:53.659+0000","aws_region":"us-east-1"}
+2026-12-06T16:17:54 END RequestId: 91da6da4-0743-4cea-8d3a-6b5188363d12
+2026-12-06T16:17:54 REPORT RequestId: 91da6da4-0743-4cea-8d3a-6b5188363d12	Duration: 1.98 ms	Billed Duration: 88 ms	Memory Size: 128 MB	Max Memory Used: 32 MB	Init Duration: 85.26 ms	
+XRAY TraceId: 1-6b158ab1-17b606e678a638e94d891e0f	SegmentId: 61ed6ce579147657	Sampled: true
+2026-12-06T16:17:55 START RequestId: acb56a59-ab51-4782-9496-525af934517c Version: $LATEST
+2026-12-06T16:17:55 {"event":"cloudwatch_alarm_state_change","environment":"dev","alarm_name":"tero-dev-ui-cpu","state":"ALARM","reason":"Prueba documentada de evidencia 2026-12-06","previous_state":"OK","timestamp":"2026-12-06T16:17:54.898+0000","aws_region":"us-east-1"}
+2026-12-06T16:17:55 END RequestId: acb56a59-ab51-4782-9496-525af934517c
+2026-12-06T16:17:55 REPORT RequestId: acb56a59-ab51-4782-9496-525af934517c	Duration: 1.72 ms	Billed Duration: 2 ms	Memory Size: 128 MB	Max Memory Used: 32 MB	
+XRAY TraceId: 1-6b158ab2-6c91cada1ff21e9b62929b0b	SegmentId: c7dcd104d0f41a86	Sampled: true

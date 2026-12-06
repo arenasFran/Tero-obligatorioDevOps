@@ -1,0 +1,19 @@
+Smoke test del ambiente 'dev'
+  tienda: http://tero-dev-alb-1414394028.us-east-1.elb.amazonaws.com
+  admin:  http://tero-dev-alb-1414394028.us-east-1.elb.amazonaws.com:8081
+
+OK   health de la tienda
+OK   health del panel
+OK   login del panel
+OK   sesión del panel
+OK   alta de producto en el panel
+OK   catálogo a través de la tienda
+OK   agregar al carrito
+OK   leer el carrito
+OK   crear checkout
+     total calculado: 3985
+OK   confirmar checkout
+OK   listar órdenes desde la tienda
+OK   listar órdenes desde el panel
+
+Smoke test completo: OK (orden 12ba3604-a269-4303-a107-f6aeb898d3ce)

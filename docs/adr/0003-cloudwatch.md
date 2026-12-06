@@ -38,7 +38,7 @@ El contexto técnico del proyecto:
 | Métricas de aplicación | Métricas del **Application Load Balancer**: latencia, throughput y tasa de respuestas 5xx de los targets |
 | Logs centralizados | Driver `awslogs`, un log group por servicio, salida JSON estructurada |
 | Dashboard | Un `aws_cloudwatch_dashboard` por ambiente, con latencia y tasa de respuestas 5xx de los targets, solicitudes, CPU y memoria utilizadas por servicio ECS |
-| Alertas | Dos alarmas de CloudWatch que publican en SNS; una Lambda procesa el cambio de estado |
+| Alertas | Dos alarmas de CloudWatch cuyos cambios de estado llegan por EventBridge a una Lambda |
 
 La recolección de métricas de aplicación desde los endpoints `/metrics` se deja
 fuera del alcance inicial. CloudWatch no los scrapea de forma nativa y hacerlo
