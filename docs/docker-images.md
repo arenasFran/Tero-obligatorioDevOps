@@ -12,10 +12,10 @@ necesarios para iniciar cada servicio; todas mantienen un usuario no-root.
   builder y conserva `libgcc` en runtime. `orders` se compila con CGO
   deshabilitado. Se eligió Alpine en lugar de `scratch`/distroless para
   conservar una base operable con certificados y soporte de diagnóstico.
-- **carts:** instala las dependencias Python en una etapa `python:3.12-slim`
-  y copia el prefijo instalado a la etapa final. Se conserva Debian slim para
-  usar las wheels disponibles de `psycopg2-binary` sin introducir toolchains
-  en runtime; las dependencias de la aplicación son necesarias en producción.
+- **carts:** instala las dependencias Python en una etapa `python:3.12-alpine`
+  y copia el prefijo instalado a la etapa final. Se conserva Alpine para
+  mantener una imagen final pequeña sin introducir toolchains en runtime; las
+  dependencias de la aplicación son necesarias en producción.
 - **checkout:** compila con Node Alpine y Yarn, luego `yarn workspaces focus
   --production` quita las dependencias de desarrollo antes de copiar
   `node_modules` y `dist` a runtime.

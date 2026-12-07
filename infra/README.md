@@ -313,13 +313,5 @@ Cómo cada decisión de este módulo responde a un punto del obligatorio:
 - Para aportar evidencia de repetibilidad, volver a ejecutar el workflow para
   el mismo SHA después de habilitar OIDC y conservar ambas ejecuciones exitosas.
 
-**Pendiente de aplicar/verificar**
-
-- El dashboard de CloudWatch está definido por ambiente; aplicarlo y conservar
-  una captura de sus métricas de ALB y de los seis servicios ECS.
-- Lambda, EventBridge y las dos alarmas están definidos en Terraform; aplicar
-  y verificar esos recursos. Documentar además un procedimiento de respuesta
-  para cada alerta.
-
 Para retomar: `terraform init && terraform plan -var-file=dev.tfvars` en
 `infra/envs/dev`, y correr `./infra/scripts/smoke-test.sh dev` como línea base.
