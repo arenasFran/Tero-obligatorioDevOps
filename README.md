@@ -240,6 +240,12 @@ Las decisiones relevantes se documentan como ADRs en [`docs/adr/`](docs/adr/):
 - [ADR 0004 — Descubrimiento sin Cloud Map: ALB interno y ElastiCache](docs/adr/0004-sin-cloud-map.md)
 - [ADR 0005 — Autenticación OIDC para despliegues desde GitHub Actions](docs/adr/0005-autenticacion-oidc-para-despliegues.md)
 
+Los diagramas requeridos para la entrega están en [`docs/diagramas/`](docs/diagramas/):
+
+- [Arquitectura general](docs/diagramas/arquitectura.md)
+- [Pipeline CI/CD](docs/diagramas/pipeline-cicd.md)
+- [Estrategia Git](docs/diagramas/estrategia-git.md)
+
 El análisis estático de código y su umbral de calidad se describen en
 [`docs/quality.md`](docs/quality.md). Las pruebas funcionales de API se explican
 en [`docs/testing.md`](docs/testing.md).
