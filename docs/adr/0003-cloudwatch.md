@@ -93,9 +93,11 @@ aws logs describe-log-groups --log-group-name-prefix /ecs/tero-dev
 aws ecs describe-clusters --clusters tero-dev \
   --include SETTINGS --query 'clusters[0].settings'
 
-# Las dos alarmas existen y tienen acción asociada
-aws cloudwatch describe-alarms --alarm-name-prefix tero-dev \
-  --query 'MetricAlarms[].{Nombre:AlarmName,Accion:AlarmActions}'
+# La regla EventBridge existe y entrega los eventos a Lambda
+aws events describe-rule \
+  --name tero-dev-alarm-state-change
+aws events list-targets-by-rule \
+  --rule tero-dev-alarm-state-change
 
 # El dashboard existe
 aws cloudwatch list-dashboards --dashboard-name-prefix tero-dev
